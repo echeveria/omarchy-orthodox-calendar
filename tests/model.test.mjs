@@ -213,4 +213,12 @@ check("reading sources split into nameable parts", () => {
   assert.equal(M.sourceParts("a, b, c, d, e, f").length, 4)
 })
 
+check("a headline that only repeats the saints is recognised", () => {
+  const plainDay = parse({ summary_title: "Ven. Patapius of Thebes; Holy Apostles Sosthenes and Apollos" })
+  assert.equal(M.repeatsSaints(plainDay.title, plainDay), true)
+  assert.equal(M.repeatsSaints("Рождество Христово", plainDay), false)
+  assert.equal(M.repeatsSaints(plainDay.title, parse({ summary_title: "Ven. Patapius of Thebes; Holy Apostles Sosthenes and Apollos", titles: [] })), false)
+  assert.equal(M.repeatsSaints("x", null), false)
+})
+
 console.log(checks + " checks passed")

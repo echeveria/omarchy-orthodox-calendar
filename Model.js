@@ -309,3 +309,10 @@ function capitalized(text) {
   var value = String(text || "")
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
+
+// Whether a headline says nothing the saints section does not: orthocal builds
+// its summary from the saints when the day has no feast.
+function repeatsSaints(headline, day) {
+  if (!day || !day.saints || day.saints.length === 0 || day.weekTitle === "") return false
+  return String(headline) === day.saints.join("; ")
+}

@@ -402,15 +402,22 @@ BarWidget {
           width: parent.width
           spacing: Style.spacing.xs
 
+          // On an ordinary day orthocal's summary is only the saints run
+          // together, and they have a section of their own below; then the
+          // day's own title leads instead.
           Line {
+            id: headlineLine
+            visible: root.shownDay !== null && !Model.repeatsSaints(text, root.shownDay)
             text: root.headline(root.shownDay)
             font.pixelSize: Style.font.subtitle
             font.bold: true
           }
           Line {
-            visible: text !== "" && text !== root.headline(root.shownDay)
+            visible: text !== "" && (!headlineLine.visible || text !== headlineLine.text)
             text: root.shownDay ? root.localTitle(root.shownDay.weekTitle) : ""
-            color: root.mutedColor
+            color: headlineLine.visible ? root.mutedColor : root.textColor
+            font.pixelSize: headlineLine.visible ? Style.font.body : Style.font.subtitle
+            font.bold: !headlineLine.visible
           }
           Line {
             visible: root.shownDay !== null && root.shownDay.tone > 0
