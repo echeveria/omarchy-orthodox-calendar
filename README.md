@@ -19,6 +19,7 @@ omarchy bar put stoyan.orthodox-calendar --section right
 
 - Left click: open or close the card. Middle click: fetch again after a failure.
 - Hover: today's commemoration and fast.
+- Under the tone the card names the phase of the moon, or the next one and its date.
 - From a key binding: `omarchy-shell shell toggle stoyan.orthodox-calendar`.
 
 ## Settings
@@ -31,6 +32,8 @@ omarchy bar set stoyan.orthodox-calendar language Български       # or 
 ```
 
 `language` lets the calendar speak another language than the rest of the desktop.
+The same choice sits at the foot of the card (Auto, EN, BG); a click there saves
+the setting with `omarchy bar set`.
 
 ## Data and network
 

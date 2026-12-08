@@ -316,3 +316,28 @@ function repeatsSaints(headline, day) {
   if (!day || !day.saints || day.saints.length === 0 || day.weekTitle === "") return false
   return String(headline) === day.saints.join("; ")
 }
+
+// The language switch in the card: the setting's values and their catalog codes.
+var LANGUAGE_CHOICES = [
+  { setting: "System", code: "" },
+  { setting: "English", code: "en" },
+  { setting: "Български", code: "bg" }
+]
+
+function isLanguageChoice(value) {
+  for (var i = 0; i < LANGUAGE_CHOICES.length; i++) if (LANGUAGE_CHOICES[i].setting === value) return true
+  return false
+}
+
+// The next marked phase of the moon after `day`, as { moon, date }, looking
+// no further than the ten days a quarter can take; null when the year files
+// in hand do not reach it.
+function nextMoon(years, oldCalendar, day) {
+  for (var i = 1; i <= 10; i++) {
+    var date = shift(day, i)
+    var fast = fastFor(years, oldCalendar, date)
+    if (!fast) return null
+    if (fast.moon > 0) return { moon: fast.moon, date: date }
+  }
+  return null
+}

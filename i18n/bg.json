@@ -209,5 +209,7 @@
   "book.revelation": "Откровение",
   "book.composite": "Сборно четиво",
   "book.matt": "Матей",
-  "book.song_of_the_three": "Песен на тримата отроци"
+  "book.song_of_the_three": "Песен на тримата отроци",
+  "moon.next": "%1 на %2",
+  "language.system": "Авто"
 }

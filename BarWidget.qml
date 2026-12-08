@@ -152,6 +152,13 @@ BarWidget {
     return strings.t("fast.abstain").arg(names.join(", "))
   }
 
+  // Saved like any other widget setting, so it holds across restarts. The
+  // value is one of Model's own, never text from outside.
+  function chooseLanguage(choice) {
+    if (!root.bar || !Model.isLanguageChoice(choice)) return
+    root.bar.run("omarchy bar set " + root.moduleName + " language '" + choice + "'")
+  }
+
   function bookName(key) { return strings.t("book." + key, "") }
 
   function readingSource(source) {
@@ -425,8 +432,13 @@ BarWidget {
             color: root.mutedColor
           }
           Line {
-            visible: root.shownFast !== null && root.shownFast.moon > 0
-            text: visible ? strings.t("moon." + root.shownFast.moon) : ""
+            // The phase on its own day; on the days between, the one coming.
+            readonly property var coming: root.shownFast !== null && root.shownFast.moon === 0
+              ? Model.nextMoon(root.years, root.oldCalendar, root.shownDate) : null
+            visible: root.shownFast !== null && (root.shownFast.moon > 0 || coming !== null)
+            text: !visible ? "" : (root.shownFast.moon > 0 ? strings.t("moon." + root.shownFast.moon)
+              : strings.t("moon.next").arg(strings.t("moon." + coming.moon))
+                  .arg(root.dateLocale.toString(new Date(coming.date.y, coming.date.m - 1, coming.date.d, 12), "d MMMM")))
             color: root.mutedColor
           }
         }
@@ -510,10 +522,60 @@ BarWidget {
           }
         }
 
-        Line {
-          text: strings.t("source")
-          color: root.mutedColor
-          font.pixelSize: Style.font.caption
+        Item {
+          width: parent.width
+          implicitHeight: Math.max(sourceLine.implicitHeight, languages.implicitHeight)
+          height: implicitHeight
+
+          Line {
+            id: sourceLine
+            anchors.left: parent.left
+            anchors.right: languages.left
+            anchors.rightMargin: Style.spacing.lg
+            anchors.verticalCenter: parent.verticalCenter
+            width: undefined
+            text: strings.t("source")
+            color: root.mutedColor
+            font.pixelSize: Style.font.caption
+          }
+
+          // The language the card speaks: the desktop's, or one of its own.
+          Row {
+            id: languages
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.spacing.xxs
+
+            Repeater {
+              model: Model.LANGUAGE_CHOICES
+              Rectangle {
+                id: choice
+                required property var modelData
+                readonly property bool current: Model.languageCode(modelData.setting) === root.languageOverride
+                width: choiceLabel.implicitWidth + Style.spacing.lg * 2
+                height: choiceLabel.implicitHeight + Style.spacing.sm * 2
+                radius: Style.space(6)
+                color: choiceMouse.containsMouse && !current ? Style.hoverFill : "transparent"
+                Text {
+                  id: choiceLabel
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: choice.modelData.code === "" ? strings.t("language.system") : choice.modelData.code.toUpperCase()
+                  color: choice.current ? Commons.Color.accent : root.mutedColor
+                  font.family: Style.font.family
+                  font.pixelSize: Style.font.caption
+                  font.bold: choice.current
+                }
+                MouseArea {
+                  id: choiceMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: choice.current ? Qt.ArrowCursor : Qt.PointingHandCursor
+                  onClicked: root.chooseLanguage(choice.modelData.setting)
+                }
+              }
+            }
+          }
         }
       }
     }

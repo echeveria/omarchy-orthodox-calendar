@@ -221,4 +221,25 @@ check("a headline that only repeats the saints is recognised", () => {
   assert.equal(M.repeatsSaints("x", null), false)
 })
 
+check("the coming moon phase is found within the files in hand", () => {
+  const years = { "new:2026": M.parseYear(yearFile(2026, 0, months => {
+    months[12][9].moon_phase_index = "1"
+    months[12][30].moon_phase_index = "4"
+  }), 2026) }
+  const next = M.nextMoon(years, false, day)
+  assert.deepEqual([next.moon, { ...next.date }], [1, { y: 2026, m: 12, d: 9 }])
+  assert.equal(M.nextMoon(years, false, { y: 2026, m: 12, d: 10 }), null)
+  assert.equal(M.nextMoon(years, false, { y: 2026, m: 12, d: 30 }), null)
+  assert.equal(M.nextMoon({}, false, day), null)
+})
+
+check("the language switch offers only the setting's own values", () => {
+  for (const choice of M.LANGUAGE_CHOICES) {
+    assert.equal(M.isLanguageChoice(choice.setting), true)
+    assert.equal(M.languageCode(choice.setting), choice.code)
+    assert.ok(!/['"\\$`;|&<>]/.test(choice.setting))
+  }
+  for (const other of ["", "system", "'; rm -rf ~ #", undefined]) assert.equal(M.isLanguageChoice(other), false)
+})
+
 console.log(checks + " checks passed")

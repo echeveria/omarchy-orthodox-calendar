@@ -64,5 +64,7 @@
   "moon.1": "New moon",
   "moon.2": "First quarter moon",
   "moon.3": "Full moon",
-  "moon.4": "Last quarter moon"
+  "moon.4": "Last quarter moon",
+  "moon.next": "%1 on %2",
+  "language.system": "Auto"
 }
