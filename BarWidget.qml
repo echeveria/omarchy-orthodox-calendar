@@ -6,8 +6,8 @@ import qs.Ui
 import "Model.js" as Model
 
 // An Orthodox cross in the bar. Clicking it opens the church calendar for the
-// day -- feasts, saints, the fasting rule and the readings -- fetched from
-// orthocal.info and kept for the session.
+// day: feasts, saints and readings from orthocal.info, and the fasting rule
+// from OCMA-API's yearly files, both kept for the session.
 BarWidget {
   id: root
   moduleName: "stoyan.orthodox-calendar"
@@ -23,11 +23,18 @@ BarWidget {
   // Parsed days by Model.key(); replaced whole on every change so bindings see it.
   property var days: ({})
   property string failedKey: ""
+  // OCMA year files by Model.yearKey(), each a map from civil date to its rule.
+  property var years: ({})
+  property string failedYear: ""
 
   readonly property string shownKey: Model.key(oldCalendar, shownDate)
   readonly property var shownDay: days[shownKey] || null
   readonly property var todayDay: days[Model.key(oldCalendar, today)] || null
   readonly property bool failed: failedKey === shownKey && !shownDay
+  // OCMA's rule for the day; while it is missing the card falls back to the
+  // fasting fields orthocal sends with the day.
+  readonly property var shownFast: Model.fastFor(years, oldCalendar, shownDate)
+  readonly property var todayFast: Model.fastFor(years, oldCalendar, today)
   readonly property var dateLocale: Qt.locale(Commons.I18n.formatLocale)
   readonly property color textColor: Commons.Color.popups.text
   readonly property color mutedColor: Util.alpha(Commons.Color.popups.text, 0.6)
@@ -55,15 +62,17 @@ BarWidget {
 
   function retry() {
     failedKey = ""
+    failedYear = ""
     pump()
   }
 
   // Fetch the day somebody is looking at, or today's for the tooltip. One
   // request at a time; whatever is wanted when it lands is fetched next.
   function pump() {
-    if (fetcher.running) return
     var date = popupOpen ? shownDate : (backgroundRefresh ? today : null)
     if (!date) return
+    pumpYear(date)
+    if (fetcher.running) return
     var wanted = Model.key(oldCalendar, date)
     if (days[wanted] || failedKey === wanted) return
     var address = Model.url(oldCalendar, date)
@@ -90,9 +99,45 @@ BarWidget {
     Qt.callLater(root.pump)
   }
 
+  function pumpYear(date) {
+    if (yearFetcher.running) return
+    var year = Model.fastYear(oldCalendar, date)
+    var wanted = Model.yearKey(oldCalendar, year)
+    if (years[wanted] || failedYear === wanted) return
+    var address = Model.yearUrl(oldCalendar, year)
+    if (address === "") return
+    yearFetcher.key = wanted
+    yearFetcher.year = year
+    yearFetcher.command = ["curl", "-fsS", "--proto", "=https", "--max-time", "15",
+      "--max-filesize", String(Model.MAX_YEAR_CHARS), "-H", "Accept: application/json", address]
+    yearFetcher.running = true
+  }
+
+  function receiveYear(wanted, year, raw) {
+    var parsed = Model.parseYear(String(raw || ""), year)
+    if (parsed) {
+      var next = ({})
+      var kept = Object.keys(years)
+      for (var i = Math.max(0, kept.length - 3); i < kept.length; i++) next[kept[i]] = years[kept[i]]
+      next[wanted] = parsed
+      years = next
+    } else {
+      failedYear = wanted
+    }
+    Qt.callLater(root.pump)
+  }
+
   function fastSummary(day) {
     if (!Model.isFast(day)) return strings.t("fast.none")
     return strings.t("fast.level." + day.fastLevel, day.fastLevelDesc)
+  }
+
+  // The tooltip's word on the fast: OCMA's when it has arrived.
+  function fastHeadline(fast, day) {
+    if (!fast) return fastSummary(day)
+    if (fast.laymen === 1) return strings.t("ocma.level.1")
+    return fast.season === 12 ? strings.t("ocma.level." + fast.laymen)
+      : strings.t("ocma.season_rule").arg(strings.t("ocma.season." + fast.season)).arg(strings.t("ocma.level." + fast.laymen))
   }
 
   function fastException(day) {
@@ -110,7 +155,7 @@ BarWidget {
     return strings.t("reading.line").arg(strings.t(Model.readingKey(reading.source), reading.source)).arg(reading.display)
   }
 
-  onOldCalendarChanged: { failedKey = ""; pump() }
+  onOldCalendarChanged: { failedKey = ""; failedYear = ""; pump() }
   onBackgroundRefreshChanged: pump()
   Component.onCompleted: pump()
 
@@ -123,6 +168,16 @@ BarWidget {
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.receive(fetcher.key, fetcher.date, text)
+    }
+  }
+
+  Process {
+    id: yearFetcher
+    property string key: ""
+    property int year: 0
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.receiveYear(yearFetcher.key, yearFetcher.year, text)
     }
   }
 
@@ -146,7 +201,7 @@ BarWidget {
     fixedWidth: root.vertical ? -1 : Style.bar.iconSlot
     fixedHeight: root.vertical ? Style.bar.iconSlot : -1
     tooltipText: root.popupOpen ? "" : (root.todayDay
-      ? Model.plain(strings.t("tooltip.day").arg(root.todayDay.title).arg(root.fastSummary(root.todayDay)))
+      ? Model.plain(strings.t("tooltip.day").arg(root.todayDay.title).arg(root.fastHeadline(root.todayFast, root.todayDay)))
       : strings.t("tooltip"))
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.MiddleButton) root.retry()
@@ -314,6 +369,11 @@ BarWidget {
             text: root.shownDay ? strings.t("tone").arg(Commons.I18n.formatNumber(root.shownDay.tone)) : ""
             color: root.mutedColor
           }
+          Line {
+            visible: root.shownFast !== null && root.shownFast.moon > 0
+            text: visible ? strings.t("moon." + root.shownFast.moon) : ""
+            color: root.mutedColor
+          }
         }
 
         Column {
@@ -322,17 +382,38 @@ BarWidget {
           spacing: Style.spacing.xs
 
           PanelSectionHeader { text: strings.t("section.fast"); foreground: root.textColor }
+
+          // OCMA's rule: what laypeople keep, the season, and the monastic
+          // rule where it is stricter or looser.
           Line {
-            text: root.shownDay ? root.fastSummary(root.shownDay) : ""
+            visible: root.shownFast !== null
+            text: visible ? strings.t("ocma.level." + root.shownFast.laymen) : ""
+            font.bold: visible && root.shownFast.laymen > 1
+            color: visible && root.shownFast.laymen > 1 ? Commons.Color.accent : root.textColor
+          }
+          Line {
+            visible: root.shownFast !== null && root.shownFast.season !== 12
+            text: visible ? strings.t("ocma.season." + root.shownFast.season) : ""
+          }
+          Line {
+            visible: root.shownFast !== null && root.shownFast.monks !== root.shownFast.laymen
+            text: visible ? strings.t("ocma.monks").arg(strings.t("ocma.level." + root.shownFast.monks)) : ""
+            color: root.mutedColor
+          }
+
+          // Until that file arrives, or if it cannot be had: orthocal's.
+          Line {
+            visible: root.shownFast === null
+            text: root.shownDay && visible ? root.fastSummary(root.shownDay) : ""
             font.bold: Model.isFast(root.shownDay)
             color: Model.isFast(root.shownDay) ? Commons.Color.accent : root.textColor
           }
           Line {
-            visible: Model.hasFastException(root.shownDay)
+            visible: root.shownFast === null && Model.hasFastException(root.shownDay)
             text: visible ? root.fastException(root.shownDay) : ""
           }
           Line {
-            visible: root.shownDay !== null && root.shownDay.abstentions.length > 0
+            visible: root.shownFast === null && root.shownDay !== null && root.shownDay.abstentions.length > 0
             text: visible ? root.abstentions(root.shownDay) : ""
             color: root.mutedColor
           }

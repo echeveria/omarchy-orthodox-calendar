@@ -1,7 +1,8 @@
 # Orthodox Calendar for Omarchy
 
 An Orthodox cross in the Omarchy bar. Click it for the church calendar of the day:
-the feasts and saints commemorated, the fasting rule, the tone and the readings.
+the feasts and saints commemorated, the fasting rule for laypeople and monastics,
+the tone and the readings.
 Step to other days with the arrows; the dot returns to today.
 
 Православен кръст в лентата на Omarchy, който отваря църковния календар за деня:
@@ -30,18 +31,27 @@ omarchy bar set stoyan.orthodox-calendar backgroundRefresh false --json
 
 ## Data and network
 
-The calendar comes from the open [orthocal.info](https://orthocal.info) API
-([source](https://github.com/brianglass/orthocal-python), MIT). It follows the
-rubrics of the Orthodox Church in America, and its commemorations and reading
-references are in English; the fasting rule and the interface are translated
-(English and Bulgarian so far, one JSON file per language in `i18n/`). Local
-practice differs between churches, so ask your parish about the fast.
+Two open sources, no keys:
 
-The plugin talks to `https://orthocal.info` only, through `curl` with a
-10-second timeout and a 1 MiB cap, and sends nothing but the date. It makes one
-request per day viewed, plus one a day in the background for the tooltip unless
-`backgroundRefresh` is off. Responses are validated, bounded and shown as plain
-text; nothing is stored on disk.
+- Feasts, saints, tone and readings come from the [orthocal.info](https://orthocal.info)
+  API ([source](https://github.com/brianglass/orthocal-python), MIT). It follows
+  the rubrics of the Orthodox Church in America and answers in English.
+- The fasting rule comes from [OCMA-API](https://ocma-api-e9870f.gitlab.io) (MIT):
+  the season, what laypeople keep that day, the monastic rule where it differs,
+  and the phases of the moon. It is one static file per church year, 1924-2099.
+  If that file cannot be had, the card shows orthocal's fasting fields instead.
+
+The interface and the fasting rule are translated (English and Bulgarian so far,
+one JSON file per language in `i18n/`); commemorations and reading references
+stay in English. Local practice differs between churches, so ask your parish
+about the fast.
+
+The plugin talks to `https://orthocal.info` and `https://ocma-api-e9870f.gitlab.io`
+only, through `curl` with a timeout and a size cap, and sends nothing but the
+date or year in the address. It makes one orthocal request per day viewed and
+one OCMA request per year viewed, plus today's in the background for the
+tooltip unless `backgroundRefresh` is off. Responses are validated, bounded and
+shown as plain text; nothing is stored on disk.
 
 ## Dependencies
 

@@ -135,3 +135,78 @@ function hasFastException(day) {
 function readingKey(source) {
   return "reading." + String(source || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "")
 }
+
+// --- OCMA-API: the fasting rule, one static file per church year ------------
+
+var MAX_YEAR_CHARS = 2097152
+
+// The Julian-calendar date of a civil day, from its Julian day number.
+function julianDate(day) {
+  var c = julianDayNumber(day) + 32082
+  var d = Math.floor((4 * c + 3) / 1461)
+  var e = c - Math.floor(1461 * d / 4)
+  var m = Math.floor((5 * e + 2) / 153)
+  return {
+    y: d - 4800 + Math.floor(m / 10),
+    m: m + 3 - 12 * Math.floor(m / 10),
+    d: e - Math.floor((153 * m + 2) / 5) + 1
+  }
+}
+
+// Old-calendar files are laid out by Julian date, so a civil day in early
+// January sits in the previous year's file.
+function fastYear(oldCalendar, day) {
+  return oldCalendar ? julianDate(day).y : day.y
+}
+
+function yearKey(oldCalendar, year) { return (oldCalendar ? "old:" : "new:") + year }
+
+function yearUrl(oldCalendar, year) {
+  var y = Math.floor(Number(year))
+  if (!(y >= 1924 && y <= 2099)) return ""
+  return "https://ocma-api-e9870f.gitlab.io/data/" + (oldCalendar ? "old" : "new") + "/" + y + ".json"
+}
+
+function civilKey(day) { return day.y + "-" + day.m + "-" + day.d }
+
+function index(value, low, high, fallback) {
+  var n = typeof value === "string" && /^[0-9]{1,2}$/.test(value) ? Number(value) : NaN
+  return n >= low && n <= high ? n : fallback
+}
+
+// A year file as a map from civil date ("2026-12-8") to that day's rule, or
+// null unless it is the file for `year` and looks like one.
+function parseYear(raw, year) {
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > MAX_YEAR_CHARS) return null
+  var data
+  try { data = JSON.parse(raw) } catch (e) { return null }
+  var months = data && typeof data === "object" ? data[String(year)] : null
+  if (!months || typeof months !== "object" || Array.isArray(months)) return null
+
+  var out = {}
+  var count = 0
+  for (var m = 1; m <= 12; m++) {
+    var days = months[String(m)]
+    if (!days || typeof days !== "object") continue
+    for (var d = 1; d <= 31; d++) {
+      var entry = days[String(d)]
+      if (!entry || typeof entry !== "object") continue
+      var civil = typeof entry.date_new === "string" && /^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$/.test(entry.date_new) ? entry.date_new : ""
+      var laymen = index(entry.fasting_laymen_index, 1, 6, 0)
+      if (civil === "" || laymen === 0) continue
+      out[civil] = {
+        season: index(entry.fasting_season_index, 1, 12, 12),
+        laymen: laymen,
+        monks: index(entry.fasting_monks_index, 1, 6, laymen),
+        moon: index(entry.moon_phase_index, 1, 4, 0)
+      }
+      count++
+    }
+  }
+  return count >= 300 ? out : null
+}
+
+function fastFor(years, oldCalendar, day) {
+  var year = years ? years[yearKey(oldCalendar, fastYear(oldCalendar, day))] : null
+  return year ? (year[civilKey(day)] || null) : null
+}

@@ -2,25 +2,35 @@
   "schemaVersion": 1,
   "id": "stoyan.orthodox-calendar",
   "name": "Orthodox Calendar",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Stoyan",
   "license": "MIT",
-  "description": "An Orthodox cross in the bar that opens the church calendar for the day: feasts, saints, fasting rule and readings, from orthocal.info.",
-  "kinds": ["bar-widget"],
-  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "description": "An Orthodox cross in the bar that opens the church calendar for the day: feasts, saints and readings from orthocal.info, the fasting rule from OCMA-API.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
   "barWidget": {
     "displayName": "Orthodox Calendar",
     "description": "Feasts, saints, fasting rule and readings of the day on the new or old church calendar.",
     "category": "Info",
     "allowMultiple": false,
     "defaultSection": "right",
-    "defaults": { "calendar": "New", "backgroundRefresh": true },
+    "defaults": {
+      "calendar": "New",
+      "backgroundRefresh": true
+    },
     "schema": [
       {
         "key": "calendar",
         "type": "enum",
         "label": "Church calendar",
-        "options": ["New", "Old"],
+        "options": [
+          "New",
+          "Old"
+        ],
         "defaultValue": "New",
         "description": "New is the Revised Julian calendar (Bulgaria, Greece, Romania, OCA). Old is the Julian calendar (Russia, Serbia, Georgia, Mount Athos)."
       },
@@ -29,7 +39,7 @@
         "type": "boolean",
         "label": "Fetch today in the background",
         "defaultValue": true,
-        "description": "One request to orthocal.info a day, so the tooltip can name the day. Off: the network is used only while the card is open."
+        "description": "One request to orthocal.info a day and one to OCMA-API a year, so the tooltip can name the day. Off: the network is used only while the card is open."
       }
     ]
   }
