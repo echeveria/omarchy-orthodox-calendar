@@ -242,4 +242,14 @@ check("the language switch offers only the setting's own values", () => {
   for (const other of ["", "system", "'; rm -rf ~ #", undefined]) assert.equal(M.isLanguageChoice(other), false)
 })
 
+check("every translated catalog covers what the Bulgarian one does", () => {
+  for (const code of ["ru"]) {
+    const catalog = JSON.parse(readFileSync(join(root, "i18n", code + ".json"), "utf8"))
+    for (const key of Object.keys(bg)) assert.ok(typeof catalog[key] === "string" && catalog[key] !== "", code + " lacks " + key)
+    for (const name of M.BOOKS) assert.ok(catalog["book." + M.slug(name)], code + " lacks " + name)
+    assert.ok(M.LANGUAGE_CHOICES.some(choice => choice.code === code))
+  }
+  assert.equal(M.languageCode("Русский"), "ru")
+})
+
 console.log(checks + " checks passed")

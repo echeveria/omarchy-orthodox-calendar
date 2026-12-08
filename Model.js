@@ -216,7 +216,7 @@ function fastFor(years, oldCalendar, day) {
 // Nothing here translates; it only recognises the shapes orthocal writes and
 // names a catalog key for each, so a language is added with a JSON file.
 
-var LANGUAGES = { "english": "en", "български": "bg" }
+var LANGUAGES = { "english": "en", "български": "bg", "русский": "ru" }
 
 // The catalog code for the widget's language setting; "" follows the system.
 function languageCode(setting) {
@@ -321,7 +321,8 @@ function repeatsSaints(headline, day) {
 var LANGUAGE_CHOICES = [
   { setting: "System", code: "", name: "" },
   { setting: "English", code: "en", name: "English" },
-  { setting: "Български", code: "bg", name: "Български" }
+  { setting: "Български", code: "bg", name: "Български" },
+  { setting: "Русский", code: "ru", name: "Русский" }
 ]
 
 function languageChoice(code) {

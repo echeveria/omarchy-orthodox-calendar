@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "stoyan.orthodox-calendar",
   "name": "Orthodox Calendar",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "Stoyan",
   "license": "MIT",
   "description": "An Orthodox cross in the bar that opens the church calendar for the day: feasts, saints and readings from orthocal.info, the fasting rule from OCMA-API.",
@@ -42,7 +42,8 @@
         "options": [
           "System",
           "English",
-          "Български"
+          "Български",
+          "Русский"
         ],
         "defaultValue": "System",
         "description": "System follows the language Omarchy runs in. Pick one to read the calendar in another language than the rest of the desktop."
