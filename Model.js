@@ -110,6 +110,7 @@ function parseDay(raw, day) {
   return {
     churchMonth: intIn(data.month, 1, 12, day.m),
     churchDay: intIn(data.day, 1, 31, day.d),
+    paschaDistance: intIn(data.pascha_distance, -400, 400, null),
     title: title,
     weekTitle: titles[0] || "",
     tone: intIn(data.tone, 0, 8, 0),
@@ -209,4 +210,102 @@ function parseYear(raw, year) {
 function fastFor(years, oldCalendar, day) {
   var year = years ? years[yearKey(oldCalendar, fastYear(oldCalendar, day))] : null
   return year ? (year[civilKey(day)] || null) : null
+}
+
+// --- Showing orthocal's English in another language --------------------------
+// Nothing here translates; it only recognises the shapes orthocal writes and
+// names a catalog key for each, so a language is added with a JSON file.
+
+var LANGUAGES = { "english": "en", "български": "bg" }
+
+// The catalog code for the widget's language setting; "" follows the system.
+function languageCode(setting) {
+  return LANGUAGES[String(setting === undefined || setting === null ? "" : setting).trim().toLowerCase()] || ""
+}
+
+function slug(text) {
+  return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "")
+}
+
+var COUNT_WORDS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7 }
+var TITLE_RULES = [
+  [/^(\w+day) of the (\d+)(?:st|nd|rd|th) week after Pentecost$/, "title.week_after_pentecost"],
+  [/^()(\d+)(?:st|nd|rd|th) Sunday after Pentecost$/, "title.sunday_after_pentecost"],
+  [/^(\w+day) of the (\w+) Week of Lent$/, "title.week_of_lent"],
+  [/^()(\w+) Sunday of Lent$/, "title.sunday_of_lent"],
+  [/^()(\w+) Saturday of Lent$/, "title.saturday_of_lent"],
+  [/^(\w+day) of the (\d+)(?:st|nd|rd|th) Sunday of Pascha$/, "title.week_of_pascha"],
+  [/^()(\d+)(?:st|nd|rd|th) Sunday of Pascha$/, "title.sunday_of_pascha"]
+]
+
+// The key for a day title that is a name of its own ("Lazarus Saturday").
+function titleKey(title) { return "title." + slug(title) }
+
+// A numbered day title ("Tuesday of the 28th week after Pentecost") as
+// { key, weekday, n }: a catalog pattern taking the weekday as %1, when there
+// is one, and the number last. null for anything else.
+function titleRule(title) {
+  var text = String(title || "")
+  for (var i = 0; i < TITLE_RULES.length; i++) {
+    var match = TITLE_RULES[i][0].exec(text)
+    if (!match) continue
+    var n = /^\d+$/.test(match[2]) ? Number(match[2]) : (COUNT_WORDS[match[2].toLowerCase()] || 0)
+    if (!(n >= 1 && n <= 60)) return null
+    return { key: TITLE_RULES[i][1], weekday: match[1].toLowerCase(), n: n }
+  }
+  return null
+}
+
+// Catalog keys for the feasts a day is known by: the one tied to Pascha, then
+// the one tied to the church date.
+function feastKeys(day) {
+  var keys = []
+  if (!day) return keys
+  if (typeof day.paschaDistance === "number") keys.push("feast.movable." + day.paschaDistance)
+  keys.push("feast.fixed." + day.churchMonth + "-" + day.churchDay)
+  return keys
+}
+
+var BOOKS = ["Song of the Three", "Song of Solomon", "Song of Songs", "Wisdom of Solomon", "Deuteronomy", "Lamentations",
+  "Thessalonians", "Ecclesiastes", "Corinthians", "Philippians", "Chronicles", "Colossians", "Revelation",
+  "Composite", "Leviticus", "Zephaniah", "Zechariah", "Galatians", "Ephesians", "Maccabees", "Nehemiah",
+  "Proverbs", "Jeremiah", "Habakkuk", "Philemon", "Genesis", "Numbers", "Ezekiel", "Obadiah", "Malachi",
+  "Matthew", "Timothy", "Hebrews", "Exodus", "Joshua", "Judges", "Samuel", "Esther", "Psalms", "Isaiah",
+  "Daniel", "Haggai", "Sirach", "Baruch", "Judith", "Romans", "Wisdom", "Psalm", "Kings", "Hosea", "Jonah",
+  "Micah", "Nahum", "Tobit", "Titus", "James", "Peter", "Ruth", "Ezra", "Joel", "Amos", "Mark", "Luke",
+  "John", "Acts", "Jude", "Matt", "Job"]
+var BOOK_PATTERN = new RegExp("(?:\\b([1-4])(?:\\[\\d\\])? )?\\b(" + BOOKS.join("|") + ")\\b", "g")
+
+// A scripture reference with its book names swapped for the catalog's:
+// lookup("timothy") returns the name or "". "3[1] Kings" keeps its Septuagint
+// number, the one Slavic Bibles use.
+function localizeReference(display, lookup) {
+  return String(display || "").replace(BOOK_PATTERN, function(whole, number, book) {
+    var name = lookup(slug(book))
+    if (typeof name !== "string" || name === "") return whole
+    return (number ? number + " " : "") + name
+  })
+}
+
+// The parts of a reading's source ("6th Hour, Prophecy"), each as a catalog key
+// and, for a numbered one ("3rd Matins Gospel"), a pattern key and its number.
+function sourceParts(source) {
+  var parts = String(source || "").split(/,\s*/)
+  var out = []
+  for (var i = 0; i < parts.length && out.length < 4; i++) {
+    if (parts[i] === "") continue
+    var match = /^(\d{1,2})(?:st|nd|rd|th) (.+)$/.exec(parts[i])
+    out.push({
+      text: parts[i],
+      key: readingKey(parts[i]),
+      numberedKey: match ? readingKey(match[2]) + "_n" : "",
+      n: match ? Number(match[1]) : 0
+    })
+  }
+  return out
+}
+
+function capitalized(text) {
+  var value = String(text || "")
+  return value.charAt(0).toUpperCase() + value.slice(1)
 }

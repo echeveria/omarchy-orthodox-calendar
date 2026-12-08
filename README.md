@@ -27,7 +27,10 @@ omarchy bar put stoyan.orthodox-calendar --section right
 omarchy bar set stoyan.orthodox-calendar calendar Old            # Julian: Russia, Serbia, Georgia, Athos
 omarchy bar set stoyan.orthodox-calendar calendar New            # Revised Julian: Bulgaria, Greece, Romania, OCA (default)
 omarchy bar set stoyan.orthodox-calendar backgroundRefresh false --json
+omarchy bar set stoyan.orthodox-calendar language Български       # or English; System follows Omarchy (default)
 ```
+
+`language` lets the calendar speak another language than the rest of the desktop.
 
 ## Data and network
 
@@ -42,9 +45,13 @@ Two open sources, no keys:
   If that file cannot be had, the card shows orthocal's fasting fields instead.
 
 The interface and the fasting rule are translated (English and Bulgarian so far,
-one JSON file per language in `i18n/`); commemorations and reading references
-stay in English. Local practice differs between churches, so ask your parish
-about the fast.
+one JSON file per language in `i18n/`). A catalog can also name what orthocal
+sends in English, and the Bulgarian one does: the day's title ("Tuesday of the
+28th week after Pentecost"), the great feasts by date and by distance from
+Pascha, the books of the Bible in reading references, and the services the
+readings belong to. The saints of the day stay in English until a catalog
+carries them. Local practice differs between churches, so ask your parish about
+the fast.
 
 The plugin talks to `https://orthocal.info` and `https://ocma-api-e9870f.gitlab.io`
 only, through `curl` with a timeout and a size cap, and sends nothing but the

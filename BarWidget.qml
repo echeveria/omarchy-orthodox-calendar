@@ -35,7 +35,9 @@ BarWidget {
   // fasting fields orthocal sends with the day.
   readonly property var shownFast: Model.fastFor(years, oldCalendar, shownDate)
   readonly property var todayFast: Model.fastFor(years, oldCalendar, today)
-  readonly property var dateLocale: Qt.locale(Commons.I18n.formatLocale)
+  // The language setting, as a catalog code; empty follows Omarchy's language.
+  readonly property string languageOverride: Model.languageCode(setting("language", "System"))
+  readonly property var dateLocale: Qt.locale(languageOverride !== "" ? languageOverride : Commons.I18n.formatLocale)
   readonly property color textColor: Commons.Color.popups.text
   readonly property color mutedColor: Util.alpha(Commons.Color.popups.text, 0.6)
 
@@ -150,16 +152,61 @@ BarWidget {
     return strings.t("fast.abstain").arg(names.join(", "))
   }
 
+  function bookName(key) { return strings.t("book." + key, "") }
+
+  function readingSource(source) {
+    var whole = strings.t(Model.readingKey(source), "")
+    if (whole !== "") return whole
+    var parts = Model.sourceParts(source)
+    var names = []
+    for (var i = 0; i < parts.length; i++) {
+      var name = strings.t(parts[i].key, "")
+      if (name === "" && parts[i].numberedKey !== "") {
+        var pattern = strings.t(parts[i].numberedKey, "")
+        if (pattern !== "") name = pattern.arg(parts[i].n)
+      }
+      names.push(name !== "" ? name : parts[i].text)
+    }
+    return names.join(", ")
+  }
+
   function readingLine(reading) {
-    if (reading.source === "") return reading.display
-    return strings.t("reading.line").arg(strings.t(Model.readingKey(reading.source), reading.source)).arg(reading.display)
+    var reference = Model.localizeReference(reading.display, root.bookName)
+    if (reading.source === "") return reference
+    return strings.t("reading.line").arg(root.readingSource(reading.source)).arg(reference)
+  }
+
+  // orthocal's title for the day in the catalog's language, where the catalog
+  // knows the name or the pattern; otherwise as it came.
+  function localTitle(title) {
+    var named = strings.t(Model.titleKey(title), "")
+    if (named !== "") return named
+    var rule = Model.titleRule(title)
+    var pattern = rule ? strings.t(rule.key, "") : ""
+    if (pattern === "") return title
+    return rule.weekday !== "" ? pattern.arg(strings.t("weekday." + rule.weekday, rule.weekday)).arg(rule.n) : pattern.arg(rule.n)
+  }
+
+  // What the day is called: a feast the catalog names, else a day with a name
+  // of its own (Lazarus Saturday), else orthocal's summary.
+  function headline(day) {
+    if (!day) return ""
+    var keys = Model.feastKeys(day)
+    var feasts = []
+    for (var i = 0; i < keys.length; i++) {
+      var feast = strings.t(keys[i], "")
+      if (feast !== "") feasts.push(feast)
+    }
+    if (feasts.length > 0) return feasts.join(" · ")
+    var named = strings.t(Model.titleKey(day.weekTitle), "")
+    return named !== "" ? named : day.title
   }
 
   onOldCalendarChanged: { failedKey = ""; failedYear = ""; pump() }
   onBackgroundRefreshChanged: pump()
   Component.onCompleted: pump()
 
-  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  Strings { id: strings; directory: Qt.resolvedUrl("i18n"); override: root.languageOverride }
 
   Process {
     id: fetcher
@@ -201,7 +248,7 @@ BarWidget {
     fixedWidth: root.vertical ? -1 : Style.bar.iconSlot
     fixedHeight: root.vertical ? Style.bar.iconSlot : -1
     tooltipText: root.popupOpen ? "" : (root.todayDay
-      ? Model.plain(strings.t("tooltip.day").arg(root.todayDay.title).arg(root.fastHeadline(root.todayFast, root.todayDay)))
+      ? Model.plain(strings.t("tooltip.day").arg(root.headline(root.todayDay)).arg(root.fastHeadline(root.todayFast, root.todayDay)))
       : strings.t("tooltip"))
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.MiddleButton) root.retry()
@@ -299,7 +346,8 @@ BarWidget {
             spacing: Style.spacing.xxs
 
             Line {
-              text: root.dateLocale.toString(new Date(root.shownDate.y, root.shownDate.m - 1, root.shownDate.d, 12), "dddd, d MMMM yyyy")
+              // Some locales write weekdays small; a heading starts with a capital.
+              text: Model.capitalized(root.dateLocale.toString(new Date(root.shownDate.y, root.shownDate.m - 1, root.shownDate.d, 12), "dddd, d MMMM yyyy"))
               font.pixelSize: Style.font.subtitle
               font.bold: true
             }
@@ -355,13 +403,13 @@ BarWidget {
           spacing: Style.spacing.xs
 
           Line {
-            text: root.shownDay ? root.shownDay.title : ""
+            text: root.headline(root.shownDay)
             font.pixelSize: Style.font.subtitle
             font.bold: true
           }
           Line {
-            visible: text !== "" && root.shownDay.weekTitle !== root.shownDay.title
-            text: root.shownDay ? root.shownDay.weekTitle : ""
+            visible: text !== "" && text !== root.headline(root.shownDay)
+            text: root.shownDay ? root.localTitle(root.shownDay.weekTitle) : ""
             color: root.mutedColor
           }
           Line {

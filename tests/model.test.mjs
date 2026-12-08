@@ -158,4 +158,59 @@ check("a wrong, broken or hostile year file is refused or trimmed", () => {
   assert.equal(Object.keys(parsed).length, 363)
 })
 
+const bg = JSON.parse(readFileSync(join(root, "i18n/bg.json"), "utf8"))
+const book = key => bg["book." + key] || ""
+
+check("the language setting maps to a catalog code, or follows the system", () => {
+  assert.equal(M.languageCode("Български"), "bg")
+  assert.equal(M.languageCode(" english "), "en")
+  for (const other of ["System", "", undefined, null, "../../etc", "<b>"]) assert.equal(M.languageCode(other), "")
+})
+
+check("numbered day titles are recognised", () => {
+  const rule = title => { const r = M.titleRule(title); return r && [r.key, r.weekday, r.n] }
+  assert.deepEqual(rule("Tuesday of the 28th week after Pentecost"), ["title.week_after_pentecost", "tuesday", 28])
+  assert.deepEqual(rule("33rd Sunday after Pentecost"), ["title.sunday_after_pentecost", "", 33])
+  assert.deepEqual(rule("Monday of the Second Week of Lent"), ["title.week_of_lent", "monday", 2])
+  assert.deepEqual(rule("Fifth Sunday of Lent"), ["title.sunday_of_lent", "", 5])
+  assert.deepEqual(rule("Fourth Saturday of Lent"), ["title.saturday_of_lent", "", 4])
+  assert.deepEqual(rule("Wednesday of the 4th Sunday of Pascha"), ["title.week_of_pascha", "wednesday", 4])
+  assert.deepEqual(rule("7th Sunday of Pascha"), ["title.sunday_of_pascha", "", 7])
+  for (const other of ["Lazarus Saturday", "", "Zeroth Sunday of Lent", "999th Sunday after Pentecost", "<b>1st Sunday after Pentecost</b>"])
+    assert.equal(M.titleRule(other), null)
+  assert.equal(M.titleKey("Palm Sunday: Entrance of Our Lord into Jerusalem"), "title.palm_sunday_entrance_of_our_lord_into_jerusalem")
+  for (const rule of M.TITLE_RULES) assert.ok(bg[rule[1]], rule[1])
+  for (const named of ["Lazarus Saturday", "Holy Pascha", "Great and Holy Friday", "Bright Monday"]) assert.ok(bg[M.titleKey(named)], named)
+})
+
+check("feasts are keyed by Pascha distance and by church date", () => {
+  const parsed = parse({ pascha_distance: 257, month: 12, day: 25 })
+  assert.deepEqual(Array.from(M.feastKeys(parsed)), ["feast.movable.257", "feast.fixed.12-25"])
+  assert.equal(bg["feast.fixed.12-25"], "Рождество Христово")
+  assert.deepEqual(Array.from(M.feastKeys(parse({ pascha_distance: "x" }))), ["feast.fixed.12-8"])
+  assert.deepEqual(Array.from(M.feastKeys(null)), [])
+})
+
+check("book names in a reference are swapped, and nothing else", () => {
+  const ref = text => M.localizeReference(text, book)
+  assert.equal(ref("2 Timothy 3.16-4.4"), "2 Тимотей 3.16-4.4")
+  assert.equal(ref("John 11.1-45"), "Йоан 11.1-45")
+  assert.equal(ref("1 John 2.7-17"), "1 Йоан 2.7-17")
+  assert.equal(ref("4[2] Kings 4.8-37"), "4 Царства 4.8-37")
+  assert.equal(ref("Composite 1 - Genesis 17.1-2, 4"), "Сборно четиво 1 - Битие 17.1-2, 4")
+  assert.equal(ref("Jeremiah (Baruch 3.36-4.4)"), "Иеремия (Варух 3.36-4.4)")
+  assert.equal(ref("Matthew 26:2-20; Matt 26:21-39"), "Матей 26:2-20; Матей 26:21-39")
+  assert.equal(ref("Johnson 1.1 <b>Mark</b>"), "Johnson 1.1 <b>Марк</b>")
+  assert.equal(M.localizeReference("Luke 1.1", () => ""), "Luke 1.1")
+  for (const name of M.BOOKS) assert.ok(book(M.slug(name)), name)
+})
+
+check("reading sources split into nameable parts", () => {
+  const parts = source => Array.from(M.sourceParts(source), p => [p.key, p.numberedKey, p.n])
+  assert.deepEqual(parts("6th Hour, Prophecy"), [["reading.6th_hour", "reading.hour_n", 6], ["reading.prophecy", "", 0]])
+  assert.deepEqual(parts("11th Matins Gospel"), [["reading.11th_matins_gospel", "reading.matins_gospel_n", 11]])
+  assert.deepEqual(parts("Vespers"), [["reading.vespers", "", 0]])
+  assert.equal(M.sourceParts("a, b, c, d, e, f").length, 4)
+})
+
 console.log(checks + " checks passed")

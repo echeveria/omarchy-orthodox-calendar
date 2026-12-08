@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "stoyan.orthodox-calendar",
   "name": "Orthodox Calendar",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "Stoyan",
   "license": "MIT",
   "description": "An Orthodox cross in the bar that opens the church calendar for the day: feasts, saints and readings from orthocal.info, the fasting rule from OCMA-API.",
@@ -20,7 +20,8 @@
     "defaultSection": "right",
     "defaults": {
       "calendar": "New",
-      "backgroundRefresh": true
+      "backgroundRefresh": true,
+      "language": "System"
     },
     "schema": [
       {
@@ -33,6 +34,18 @@
         ],
         "defaultValue": "New",
         "description": "New is the Revised Julian calendar (Bulgaria, Greece, Romania, OCA). Old is the Julian calendar (Russia, Serbia, Georgia, Mount Athos)."
+      },
+      {
+        "key": "language",
+        "type": "enum",
+        "label": "Language",
+        "options": [
+          "System",
+          "English",
+          "Български"
+        ],
+        "defaultValue": "System",
+        "description": "System follows the language Omarchy runs in. Pick one to read the calendar in another language than the rest of the desktop."
       },
       {
         "key": "backgroundRefresh",
