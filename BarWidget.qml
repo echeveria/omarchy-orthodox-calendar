@@ -14,11 +14,15 @@ BarWidget {
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  readonly property bool oldCalendar: String(setting("calendar", "New")).toLowerCase().indexOf("old") === 0
+  // "auto" lets the language decide: the churches that speak Russian keep the
+  // old calendar. A calendar chosen outright always stands.
+  readonly property string calendarMode: Model.calendarMode(setting("calendar", "Auto"))
+  readonly property bool oldCalendar: Model.usesOldCalendar(calendarMode, strings.language)
   readonly property bool backgroundRefresh: setting("backgroundRefresh", true) !== false
 
   property bool popupOpen: false
-  property bool languageListOpen: false
+  // Which of the card's two lists is open: "calendar", "language" or neither.
+  property string openList: ""
   property var today: Model.today()
   property var shownDate: today
   // Parsed days by Model.key(); replaced whole on every change so bindings see it.
@@ -46,7 +50,7 @@ BarWidget {
   // so the card can be bound to a key.
   readonly property bool opened: popupOpen
   function open() { if (!popupOpen) toggle() }
-  function close() { popupOpen = false; languageListOpen = false }
+  function close() { popupOpen = false; openList = "" }
 
   function toggle() {
     if (popupOpen) { close(); return }
@@ -154,10 +158,10 @@ BarWidget {
   }
 
   // Saved like any other widget setting, so it holds across restarts. The
-  // value is one of Model's own, never text from outside.
-  function chooseLanguage(choice) {
-    if (!root.bar || !Model.isLanguageChoice(choice)) return
-    root.bar.run("omarchy bar set " + root.moduleName + " language '" + choice + "'")
+  // value must be one of the widget's own, never text from outside.
+  function choose(key, value, allowed) {
+    if (!root.bar || allowed.indexOf(value) === -1) return
+    root.bar.run("omarchy bar set " + root.moduleName + " " + key + " '" + value + "'")
   }
 
   // A language under its own name; the desktop's choice under the catalog's word for it.
@@ -283,6 +287,35 @@ BarWidget {
     color: root.textColor
     font.family: Style.font.family
     font.pixelSize: Style.font.body
+  }
+
+  component FooterButton: Rectangle {
+    id: footerButton
+    property string label: ""
+    property bool lit: false
+    signal activated()
+    implicitWidth: footerLabel.implicitWidth + Style.spacing.lg * 2
+    implicitHeight: footerLabel.implicitHeight + Style.spacing.sm * 2
+    width: implicitWidth
+    height: implicitHeight
+    radius: Style.space(6)
+    color: footerMouse.containsMouse || lit ? Style.hoverFill : Style.normalFill
+    Text {
+      id: footerLabel
+      anchors.centerIn: parent
+      textFormat: Text.PlainText
+      text: footerButton.label
+      color: root.mutedColor
+      font.family: Style.font.family
+      font.pixelSize: Style.font.caption
+    }
+    MouseArea {
+      id: footerMouse
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: footerButton.activated()
+    }
   }
 
   component NavButton: Rectangle {
@@ -528,73 +561,67 @@ BarWidget {
           }
         }
 
-        Item {
-          width: parent.width
-          implicitHeight: Math.max(sourceLine.implicitHeight, languages.implicitHeight)
-          height: implicitHeight
+        // The card's own choices: which calendar the church keeps, and which
+        // language the card speaks. Each is one small button; its choices
+        // open in a list underneath, however many there are.
+        Row {
+          spacing: Style.spacing.sm
 
-          Line {
-            id: sourceLine
-            anchors.left: parent.left
-            anchors.right: languages.left
-            anchors.rightMargin: Style.spacing.lg
-            anchors.verticalCenter: parent.verticalCenter
-            width: undefined
-            text: strings.t("source")
-            color: root.mutedColor
-            font.pixelSize: Style.font.caption
+          FooterButton {
+            label: strings.t("language.button").arg(strings.t(root.oldCalendar ? "calendar.old" : "calendar.new"))
+            lit: root.openList === "calendar"
+            onActivated: root.openList = root.openList === "calendar" ? "" : "calendar"
           }
+          FooterButton {
+            label: strings.t("language.button").arg(root.languageName(Model.languageChoice(root.languageOverride)))
+            lit: root.openList === "language"
+            onActivated: root.openList = root.openList === "language" ? "" : "language"
+          }
+        }
 
-          // The language the card speaks, as one small button; the choices
-          // open in a list under it, however many catalogs there are.
-          Rectangle {
-            id: languages
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: languageLabel.implicitWidth + Style.spacing.lg * 2
-            implicitHeight: languageLabel.implicitHeight + Style.spacing.sm * 2
-            width: implicitWidth
-            height: implicitHeight
-            radius: Style.space(6)
-            color: languageMouse.containsMouse || root.languageListOpen ? Style.hoverFill : "transparent"
+        Column {
+          visible: root.openList === "calendar"
+          width: parent.width
 
-            Text {
-              id: languageLabel
-              anchors.centerIn: parent
-              textFormat: Text.PlainText
-              text: strings.t("language.button").arg(root.languageName(Model.languageChoice(root.languageOverride)))
-              color: root.mutedColor
-              font.family: Style.font.family
-              font.pixelSize: Style.font.caption
-            }
-            MouseArea {
-              id: languageMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: root.languageListOpen = !root.languageListOpen
+          Repeater {
+            model: root.openList === "calendar" ? Model.CALENDAR_CHOICES : []
+            PopupMenuRow {
+              required property string modelData
+              text: strings.t("calendar." + modelData.toLowerCase())
+              checked: modelData.toLowerCase() === root.calendarMode
+              onTriggered: {
+                // Closing the list destroys this row, so take its value first.
+                var picked = modelData
+                root.choose("calendar", picked, Model.CALENDAR_CHOICES)
+                root.openList = ""
+              }
             }
           }
         }
 
         Column {
-          visible: root.languageListOpen
+          visible: root.openList === "language"
           width: parent.width
 
           Repeater {
-            model: root.languageListOpen ? Model.LANGUAGE_CHOICES : []
+            model: root.openList === "language" ? Model.LANGUAGE_CHOICES : []
             PopupMenuRow {
               required property var modelData
               text: root.languageName(modelData)
               checked: modelData.code === root.languageOverride
               onTriggered: {
-                // Closing the list destroys this row, so take its value first.
                 var picked = modelData.setting
-                root.chooseLanguage(picked)
-                root.languageListOpen = false
+                root.choose("language", picked, Model.LANGUAGE_SETTINGS)
+                root.openList = ""
               }
             }
           }
+        }
+
+        Line {
+          text: strings.t("source")
+          color: root.mutedColor
+          font.pixelSize: Style.font.caption
         }
       }
     }

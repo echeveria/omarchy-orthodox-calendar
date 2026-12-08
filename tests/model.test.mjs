@@ -233,13 +233,26 @@ check("the coming moon phase is found within the files in hand", () => {
   assert.equal(M.nextMoon({}, false, day), null)
 })
 
-check("the language switch offers only the setting's own values", () => {
+check("the card's switches offer only the settings' own values", () => {
   for (const choice of M.LANGUAGE_CHOICES) {
-    assert.equal(M.isLanguageChoice(choice.setting), true)
+    assert.ok(M.LANGUAGE_SETTINGS.includes(choice.setting))
     assert.equal(M.languageCode(choice.setting), choice.code)
-    assert.ok(!/['"\\$`;|&<>]/.test(choice.setting))
   }
-  for (const other of ["", "system", "'; rm -rf ~ #", undefined]) assert.equal(M.isLanguageChoice(other), false)
+  for (const value of [...M.LANGUAGE_SETTINGS, ...M.CALENDAR_CHOICES]) assert.ok(!/['"\\$`;|&<>\s]/.test(value), value)
+  for (const other of ["", "system", "'; rm -rf ~ #"]) assert.ok(!M.LANGUAGE_SETTINGS.includes(other))
+})
+
+check("the calendar follows the language unless one is chosen", () => {
+  assert.equal(M.calendarMode("Old"), "old")
+  assert.equal(M.calendarMode(" new "), "new")
+  for (const other of ["Auto", "", undefined, null, "julian", "<b>"]) assert.equal(M.calendarMode(other), "auto")
+  assert.equal(M.usesOldCalendar("auto", "ru"), true)
+  assert.equal(M.usesOldCalendar("auto", "sr-Latn"), true)
+  assert.equal(M.usesOldCalendar("auto", "bg"), false)
+  assert.equal(M.usesOldCalendar("auto", "en"), false)
+  assert.equal(M.usesOldCalendar("auto", ""), false)
+  assert.equal(M.usesOldCalendar("new", "ru"), false)
+  assert.equal(M.usesOldCalendar("old", "bg"), true)
 })
 
 check("every translated catalog covers what the Bulgarian one does", () => {

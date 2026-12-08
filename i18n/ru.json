@@ -213,5 +213,8 @@
   "book.jude": "Иуды",
   "book.revelation": "Откровение",
   "book.composite": "Составное чтение",
-  "book.song_of_the_three": "Песнь трёх отроков"
+  "book.song_of_the_three": "Песнь трёх отроков",
+  "calendar.auto": "По языку",
+  "calendar.new": "Новый стиль",
+  "calendar.old": "Старый стиль"
 }

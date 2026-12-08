@@ -212,5 +212,8 @@
   "book.song_of_the_three": "Песен на тримата отроци",
   "moon.next": "%1 на %2",
   "language.system": "Като системата",
-  "language.button": "%1 ▾"
+  "language.button": "%1 ▾",
+  "calendar.auto": "Според езика",
+  "calendar.new": "Нов стил",
+  "calendar.old": "Стар стил"
 }

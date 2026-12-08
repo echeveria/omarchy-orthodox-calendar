@@ -330,9 +330,22 @@ function languageChoice(code) {
   return LANGUAGE_CHOICES[0]
 }
 
-function isLanguageChoice(value) {
-  for (var i = 0; i < LANGUAGE_CHOICES.length; i++) if (LANGUAGE_CHOICES[i].setting === value) return true
-  return false
+var LANGUAGE_SETTINGS = LANGUAGE_CHOICES.map(function(choice) { return choice.setting })
+
+// The calendar setting's values. Auto follows the language: these are the
+// ones whose churches, by and large, keep the old (Julian) calendar.
+var CALENDAR_CHOICES = ["Auto", "New", "Old"]
+var OLD_CALENDAR_LANGUAGES = ["ru", "sr", "ka", "mk"]
+
+function calendarMode(setting) {
+  var value = String(setting === undefined || setting === null ? "" : setting).trim().toLowerCase()
+  return value === "old" || value === "new" ? value : "auto"
+}
+
+function usesOldCalendar(mode, language) {
+  if (mode === "old") return true
+  if (mode === "new") return false
+  return OLD_CALENDAR_LANGUAGES.indexOf(String(language || "").split("-")[0].toLowerCase()) !== -1
 }
 
 // The next marked phase of the moon after `day`, as { moon, date }, looking

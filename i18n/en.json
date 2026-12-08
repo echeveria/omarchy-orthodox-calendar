@@ -67,5 +67,8 @@
   "moon.4": "Last quarter moon",
   "moon.next": "%1 on %2",
   "language.system": "Same as the desktop",
-  "language.button": "%1 ▾"
+  "language.button": "%1 ▾",
+  "calendar.auto": "By language",
+  "calendar.new": "New calendar",
+  "calendar.old": "Old calendar"
 }

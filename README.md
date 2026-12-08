@@ -26,14 +26,16 @@ omarchy bar put stoyan.orthodox-calendar --section right
 
 ```bash
 omarchy bar set stoyan.orthodox-calendar calendar Old            # Julian: Russia, Serbia, Georgia, Athos
-omarchy bar set stoyan.orthodox-calendar calendar New            # Revised Julian: Bulgaria, Greece, Romania, OCA (default)
-omarchy bar set stoyan.orthodox-calendar backgroundRefresh false --json
+omarchy bar set stoyan.orthodox-calendar calendar New            # Revised Julian: Bulgaria, Greece, Romania, OCA
+omarchy bar set stoyan.orthodox-calendar calendar Auto           # by language (default): Old for Russian, New otherwise
 omarchy bar set stoyan.orthodox-calendar language Български       # or English, Русский; System follows Omarchy (default)
+omarchy bar set stoyan.orthodox-calendar backgroundRefresh false --json
 ```
 
 `language` lets the calendar speak another language than the rest of the desktop.
-The same choice sits at the foot of the card: the button naming the current
-language opens the list, and picking one saves the setting with `omarchy bar set`.
+Both choices also sit at the foot of the card: each button names the current
+calendar or language and opens its list, and picking one saves the setting
+with `omarchy bar set`.
 
 ## Data and network
 
