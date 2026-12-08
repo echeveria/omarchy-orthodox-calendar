@@ -588,8 +588,10 @@ BarWidget {
               text: root.languageName(modelData)
               checked: modelData.code === root.languageOverride
               onTriggered: {
+                // Closing the list destroys this row, so take its value first.
+                var picked = modelData.setting
+                root.chooseLanguage(picked)
                 root.languageListOpen = false
-                root.chooseLanguage(modelData.setting)
               }
             }
           }
