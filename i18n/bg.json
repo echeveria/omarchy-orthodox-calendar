@@ -211,5 +211,6 @@
   "book.matt": "Матей",
   "book.song_of_the_three": "Песен на тримата отроци",
   "moon.next": "%1 на %2",
-  "language.system": "Авто"
+  "language.system": "Като системата",
+  "language.button": "%1 ▾"
 }

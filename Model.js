@@ -319,10 +319,15 @@ function repeatsSaints(headline, day) {
 
 // The language switch in the card: the setting's values and their catalog codes.
 var LANGUAGE_CHOICES = [
-  { setting: "System", code: "" },
-  { setting: "English", code: "en" },
-  { setting: "Български", code: "bg" }
+  { setting: "System", code: "", name: "" },
+  { setting: "English", code: "en", name: "English" },
+  { setting: "Български", code: "bg", name: "Български" }
 ]
+
+function languageChoice(code) {
+  for (var i = 0; i < LANGUAGE_CHOICES.length; i++) if (LANGUAGE_CHOICES[i].code === code) return LANGUAGE_CHOICES[i]
+  return LANGUAGE_CHOICES[0]
+}
 
 function isLanguageChoice(value) {
   for (var i = 0; i < LANGUAGE_CHOICES.length; i++) if (LANGUAGE_CHOICES[i].setting === value) return true

@@ -66,5 +66,6 @@
   "moon.3": "Full moon",
   "moon.4": "Last quarter moon",
   "moon.next": "%1 on %2",
-  "language.system": "Auto"
+  "language.system": "Same as the desktop",
+  "language.button": "%1 ▾"
 }

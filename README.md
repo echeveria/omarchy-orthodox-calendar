@@ -32,8 +32,8 @@ omarchy bar set stoyan.orthodox-calendar language Български       # or 
 ```
 
 `language` lets the calendar speak another language than the rest of the desktop.
-The same choice sits at the foot of the card (Auto, EN, BG); a click there saves
-the setting with `omarchy bar set`.
+The same choice sits at the foot of the card: the button naming the current
+language opens the list, and picking one saves the setting with `omarchy bar set`.
 
 ## Data and network
 

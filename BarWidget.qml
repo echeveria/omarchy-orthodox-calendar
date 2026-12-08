@@ -18,6 +18,7 @@ BarWidget {
   readonly property bool backgroundRefresh: setting("backgroundRefresh", true) !== false
 
   property bool popupOpen: false
+  property bool languageListOpen: false
   property var today: Model.today()
   property var shownDate: today
   // Parsed days by Model.key(); replaced whole on every change so bindings see it.
@@ -45,7 +46,7 @@ BarWidget {
   // so the card can be bound to a key.
   readonly property bool opened: popupOpen
   function open() { if (!popupOpen) toggle() }
-  function close() { popupOpen = false }
+  function close() { popupOpen = false; languageListOpen = false }
 
   function toggle() {
     if (popupOpen) { close(); return }
@@ -157,6 +158,11 @@ BarWidget {
   function chooseLanguage(choice) {
     if (!root.bar || !Model.isLanguageChoice(choice)) return
     root.bar.run("omarchy bar set " + root.moduleName + " language '" + choice + "'")
+  }
+
+  // A language under its own name; the desktop's choice under the catalog's word for it.
+  function languageName(choice) {
+    return choice.code === "" ? strings.t("language.system") : choice.name
   }
 
   function bookName(key) { return strings.t("book." + key, "") }
@@ -539,40 +545,51 @@ BarWidget {
             font.pixelSize: Style.font.caption
           }
 
-          // The language the card speaks: the desktop's, or one of its own.
-          Row {
+          // The language the card speaks, as one small button; the choices
+          // open in a list under it, however many catalogs there are.
+          Rectangle {
             id: languages
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Style.spacing.xxs
+            implicitWidth: languageLabel.implicitWidth + Style.spacing.lg * 2
+            implicitHeight: languageLabel.implicitHeight + Style.spacing.sm * 2
+            width: implicitWidth
+            height: implicitHeight
+            radius: Style.space(6)
+            color: languageMouse.containsMouse || root.languageListOpen ? Style.hoverFill : "transparent"
 
-            Repeater {
-              model: Model.LANGUAGE_CHOICES
-              Rectangle {
-                id: choice
-                required property var modelData
-                readonly property bool current: Model.languageCode(modelData.setting) === root.languageOverride
-                width: choiceLabel.implicitWidth + Style.spacing.lg * 2
-                height: choiceLabel.implicitHeight + Style.spacing.sm * 2
-                radius: Style.space(6)
-                color: choiceMouse.containsMouse && !current ? Style.hoverFill : "transparent"
-                Text {
-                  id: choiceLabel
-                  anchors.centerIn: parent
-                  textFormat: Text.PlainText
-                  text: choice.modelData.code === "" ? strings.t("language.system") : choice.modelData.code.toUpperCase()
-                  color: choice.current ? Commons.Color.accent : root.mutedColor
-                  font.family: Style.font.family
-                  font.pixelSize: Style.font.caption
-                  font.bold: choice.current
-                }
-                MouseArea {
-                  id: choiceMouse
-                  anchors.fill: parent
-                  hoverEnabled: true
-                  cursorShape: choice.current ? Qt.ArrowCursor : Qt.PointingHandCursor
-                  onClicked: root.chooseLanguage(choice.modelData.setting)
-                }
+            Text {
+              id: languageLabel
+              anchors.centerIn: parent
+              textFormat: Text.PlainText
+              text: strings.t("language.button").arg(root.languageName(Model.languageChoice(root.languageOverride)))
+              color: root.mutedColor
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+            }
+            MouseArea {
+              id: languageMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.languageListOpen = !root.languageListOpen
+            }
+          }
+        }
+
+        Column {
+          visible: root.languageListOpen
+          width: parent.width
+
+          Repeater {
+            model: root.languageListOpen ? Model.LANGUAGE_CHOICES : []
+            PopupMenuRow {
+              required property var modelData
+              text: root.languageName(modelData)
+              checked: modelData.code === root.languageOverride
+              onTriggered: {
+                root.languageListOpen = false
+                root.chooseLanguage(modelData.setting)
               }
             }
           }
