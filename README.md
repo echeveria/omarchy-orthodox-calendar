@@ -10,7 +10,7 @@ Step to other days with the arrows; the dot returns to today.
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/<you>/omarchy-orthodox-calendar --enable
+omarchy plugin add https://github.com/echeveria/omarchy-orthodox-calendar --enable
 omarchy bar put stoyan.orthodox-calendar --section right
 ```
 
